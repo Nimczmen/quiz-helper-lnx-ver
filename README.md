@@ -3,7 +3,11 @@
 Lekki asystent na górny pasek menu macOS do szybkiego sprawdzania pytań testowych i fiszek (np. Anki, testy ćwiczebne) za pomocą cichego zrzutu ekranu, lokalnej bazy materiałów z kursu (mini-RAG) oraz modeli Gemini uruchamianych przez zalogowane CLI **Antigravity (`agy`)** — bez osobnych kluczy API.
 
 ## Możliwości
-- **Wskaźnik na pasku menu (`rumps`)** — pokazuje krótką odpowiedź (`1`, `2`, `3`, ..., `A`, `B`, `give up`) z automatycznym przycinaniem długich tekstów (żeby nie znikać za notchem) oraz podglądem pełnej odpowiedzi i kopiowaniem do schowka po kliknięciu.
+- **Wskaźnik na pasku menu (`rumps`)** — pokazuje aktualny stan i krótką odpowiedź z automatycznym przycinaniem długich tekstów (żeby nie znikać za notchem) oraz podglądem pełnej odpowiedzi i kopiowaniem do schowka po kliknięciu:
+  - `-2` — brak odpowiedzi od AI (stan początkowy / po wyczyszczeniu),
+  - `-1` — oczekiwanie na odpowiedź AI,
+  - `!` — błąd (szczegóły w `Ostatni błąd`),
+  - pozostałe wartości (`1`, `2`, `1, 3`, `A`, `give up` itd.) — odpowiedź AI.
 - **Spójny format odpowiedzi** — dla list opcji (kolumna/wiersz) preferuje numer pozycji (`1, 2, 3, 4...` lub `1, 3`), a przy niejednoznacznych siatkach 2×2 lub pytaniach otwartych wraca do litery (`A, B...`) albo najkrótszej odpowiedzi słownej.
 - **Wbudowane globalne skróty klawiszowe (`Quartz CGEventTap`)** — działają bez aplikacji Apple *Skróty* i bez jej ikonki na pasku:
   - `⌘§` — cichy zrzut ekranu (`screencapture -x`) i sprawdzenie pytania,

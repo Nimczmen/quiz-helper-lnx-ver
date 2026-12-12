@@ -97,19 +97,27 @@ def cgevent_matches_hotkey(event, parsed: tuple[int, set[str], set[int]]) -> boo
     return ev_char in chars
 
 
+BAR_STATUS_SYMBOLS = {
+    "?": "-2",
+    "…": "-1",
+}
+
+
 def format_bar_title(answer: str) -> str:
-    """Keep menu bar title short so macOS never hides the widget behind the notch."""
+    """Keep menu bar title short, map status symbols, and always end with '°C'."""
     clean = " ".join(answer.split()) or "?"
-    if len(clean) <= MAX_TITLE_LEN:
-        return clean
-    return clean[: MAX_TITLE_LEN - 1] + "…"
+    mapped = BAR_STATUS_SYMBOLS.get(clean, clean)
+    formatted = mapped if mapped.endswith("°C") else f"{mapped}°C"
+    if len(formatted) <= MAX_TITLE_LEN:
+        return formatted
+    return formatted[: MAX_TITLE_LEN - 2] + "…°C"
 
 
 class QuizMenuBarApp(rumps.App):
     """Menu bar app showing the latest answer written by ask_gemini.py."""
 
     def __init__(self) -> None:
-        super().__init__("?")
+        super().__init__(format_bar_title("?"))
         load_env_file(ENV_PATH)
 
         self.last_value: str | None = None
@@ -119,6 +127,7 @@ class QuizMenuBarApp(rumps.App):
         self._poll_count: int = 0
         self.full_answer: str = "?"
         self._visible: bool = True
+        self._icon_applied: bool = False
         self._dialog_lock = threading.Lock()
         self._index_lock = threading.Lock()
         self._event_tap = None
@@ -229,6 +238,27 @@ class QuizMenuBarApp(rumps.App):
         self._tap_callback = tap_callback
         self._event_tap = tap
         self._runloop_source = source
+
+    def _ensure_bar_icon(self) -> None:
+        if self._icon_applied:
+            return
+        status_item = getattr(self._nsapp, "nsstatusitem", None)
+        if status_item is None:
+            return
+        img = AppKit.NSImage.imageWithSystemSymbolName_accessibilityDescription_(
+            "cloud.fill", None
+        )
+        if img is not None:
+            cfg = AppKit.NSImageSymbolConfiguration.configurationWithPointSize_weight_(
+                15.0, AppKit.NSFontWeightRegular
+            )
+            sized = img.imageWithSymbolConfiguration_(cfg) or img
+            sized.setTemplate_(True)
+            status_item.setImage_(sized)
+            button = status_item.button()
+            if button is not None:
+                button.setImagePosition_(AppKit.NSImageLeft)
+        self._icon_applied = True
 
     def toggle_visibility(self, _) -> None:
         self._visible = not self._visible
@@ -403,6 +433,7 @@ class QuizMenuBarApp(rumps.App):
     @rumps.timer(0.2)
     def poll_state(self, _) -> None:
         self._poll_count += 1
+        self._ensure_bar_icon()
         if self._poll_count % 10 == 0 and self._event_tap is None:
             if Quartz.CGPreflightListenEventAccess():
                 self._attach_event_tap()
